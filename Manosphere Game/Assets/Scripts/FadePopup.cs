@@ -1,4 +1,3 @@
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -24,6 +23,10 @@ public class FadePopup : MonoBehaviour
 
     TouchControl currentTouch;
 
+    public delegate void OnFadeIn(FadePopup fadePopup);
+    public OnFadeIn onFadeIn;
+    public delegate void OnFadeOut(FadePopup fadePopup);
+    public OnFadeOut onFadeOut;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -35,8 +38,6 @@ public class FadePopup : MonoBehaviour
         spriteManager = GetComponentInChildren<SpriteManager>();
         animator = GetComponentInChildren<Animator>();
         audioManager = FindFirstObjectByType<AudioManager>();
-        //BlackBackground = GameObject.Find("Background").GetComponent<SpriteRenderer>();
-        //Debug.Log(BlackBackground);
     }
 
     // Update is called once per frame
@@ -62,6 +63,7 @@ public class FadePopup : MonoBehaviour
                 if (_isfadedOut)
                 {
                     _fadeIn = true;
+                    onFadeIn.Invoke(this);
                     if (!_startFade)
                     {
                         _startFade = true;
@@ -83,14 +85,26 @@ public class FadePopup : MonoBehaviour
                 }
                 else
                 {
-                    ForceFadeOut();
+                    //ForceFadeOut();
+                    _fadeIn = false;
+                    onFadeOut.Invoke(this);
+                    if (!_startFade)
+                    {
+                        PopupFadeOut();
+                    }
                 }
             }
             else
             {
                 if (_isfadedIn)
                 {
-                    ForceFadeOut();
+                    //ForceFadeOut();
+                    _fadeIn = false;
+                    onFadeOut.Invoke(this);
+                    if (!_startFade)
+                    {
+                        PopupFadeOut();
+                    }
                 }
             }
             spriteManager.MoveSpriteLayer(_fadeIn);
@@ -127,6 +141,22 @@ public class FadePopup : MonoBehaviour
             {
                 BlackBackground.enabled = false;
             }
+        }
+    }
+    public void PopupFadeOut()
+    {
+        _startFade = true;
+        animator.Play("Popup Reversed");
+        if (audioManager != null)
+        {
+            if (!audioManager.IsPlaying("TweetPopup"))
+            {
+                audioManager.Play("TweetReduction");
+            }
+        }
+        if (BlackBackground != null)
+        {
+            BlackBackground.enabled = false;
         }
     }
 

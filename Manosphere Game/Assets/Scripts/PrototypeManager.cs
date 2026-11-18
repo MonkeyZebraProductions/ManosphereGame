@@ -1,8 +1,5 @@
-using NUnit.Framework;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
@@ -26,6 +23,8 @@ public class PrototypeManager : MonoBehaviour
 
     private SpriteManager[] spriteManagers;
 
+    private List<FadePopup> activeFadePopups;
+
     void Awake()
     {
         if (isTouchscreenSimulation)
@@ -39,11 +38,18 @@ public class PrototypeManager : MonoBehaviour
     void Start()
     {
         Application.targetFrameRate = 30;
+        activeFadePopups = new List<FadePopup>();
 
         if (randomizeEnemyCircles)
         {
             List<CircleTypes> allCircleTypes = new List<CircleTypes>();
             allCircleTypes.AddRange(FindObjectsByType<CircleTypes>(FindObjectsSortMode.None));
+
+            foreach (CircleTypes circleType in allCircleTypes)
+            {
+                circleType.gameObject.GetComponent<FadePopup>().onFadeIn = OnFadeInPopup;
+                circleType.gameObject.GetComponent<FadePopup>().onFadeOut = OnFadeOutPopup;
+            }
                
             for (int i = 0; i < 4; i++)
             {
@@ -80,6 +86,26 @@ public class PrototypeManager : MonoBehaviour
         }
         yield return new WaitForSeconds(timer);
         endingPanel.SetActive(true);
+    }
+
+    private void OnFadeOutPopup(FadePopup fadePopup)
+    {
+        activeFadePopups.Remove(fadePopup);
+    }
+
+    private void OnFadeInPopup(FadePopup fadePopup)
+    {
+        activeFadePopups.Add(fadePopup);
+        if(activeFadePopups.Count > 1)
+        {
+            for (int i = 0;i < activeFadePopups.Count-1;i++)
+            {
+                activeFadePopups[i].PopupFadeOut();
+            }
+            
+            activeFadePopups.RemoveRange(0,activeFadePopups.Count-1);
+            
+        }
     }
 
     void Update()
